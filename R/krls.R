@@ -515,6 +515,12 @@ function(     X=NULL,
             )
   class(z) <- "krls"
 
+  if (!is.null(eigtrunc)) {
+    values <- Eigenobject$values
+    kept <- values[values >= eigtrunc * values[1]]
+    z$truncated_df <- sum(kept / (kept + lambda))
+  }
+
   # add first differences if requested
     if(derivative==TRUE && binary==TRUE){
       z <- fdskrls(z)

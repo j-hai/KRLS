@@ -78,6 +78,8 @@ function(x, ...)
     # we use the eigendecomposition of K stored on the fit object.
     eff_df <- if (!is.null(x$Sigma2) && !is.null(x$lambda)) {
       sum(x$Sigma2 / (x$Sigma2 + x$lambda))
+    } else if (!is.null(x$truncated_df)) {
+      x$truncated_df
     } else if (!is.null(x$K) && !is.null(x$lambda)) {
       ev <- tryCatch(eigen(x$K, symmetric = TRUE, only.values = TRUE)$values,
                      error = function(e) NA_real_)
