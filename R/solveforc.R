@@ -18,7 +18,19 @@ solveforc <- function(y = NULL, Eigenobject = NULL, lambda = NULL, eigtrunc = NU
   }
 
   coeffs <- tcrossprod(Ginv, t(y))
-  Le     <- crossprod(coeffs / diag(Ginv))
+  if (is.null(eigtrunc) || lastkeeper == length(Eigenobject$values)) {
+    Le <- crossprod(coeffs / diag(Ginv))
+  } else {
+    # The projected inverse omits the residual in the discarded space.
+    # Use the retained smoother's residuals and diagonal instead.
+    keep <- seq_len(lastkeeper)
+    V <- Eigenobject$vectors[, keep, drop = FALSE]
+    d <- Eigenobject$values[keep]
+    w <- d / (d + lambda)
+    fitted <- V %*% (w * crossprod(V, y))
+    leverage <- (V^2) %*% w
+    Le <- crossprod((y - fitted) / (1 - leverage))
+  }
 
   list(coeffs = coeffs, Le = Le)
 }

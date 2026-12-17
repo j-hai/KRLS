@@ -54,3 +54,27 @@ test_that("glance() corrects the scale of fits saved before 1.7-2", {
   expect_equal(glance.krls(old)$loo_mse, glance.krls(fit)$loo_mse,
                tolerance = 1e-10)
 })
+
+test_that("truncated LOO and the lambda search use the retained kernel", {
+  set.seed(77)
+  X <- matrix(rnorm(48), 24)
+  y <- sin(2 * X[, 1]) + X[, 2] + rnorm(24, sd = .3)
+  fit <- function(cutoff, ...) {
+    krls(X, y, sigma = 2, eigtrunc = cutoff, print.level = 0, ...)
+  }
+
+  for (cutoff in c(.1, .5)) {
+    f <- fit(cutoff, lambda = .4)
+    e <- eigen(f$K, symmetric = TRUE)
+    keep <- e$values >= cutoff * max(e$values)
+    Z <- sweep(e$vectors[, keep, drop = FALSE], 2, sqrt(e$values[keep]), "*")
+    K <- tcrossprod(Z)
+    expect_equal(as.numeric(f$Looe), sum(.explicit_loo(K, y, .4)^2))
+    if (cutoff == .1) {
+      loss <- function(lambda) sum(.explicit_loo(K, y, lambda)^2)
+      best <- optimize(loss, c(.01, 5))
+      auto <- fit(cutoff, L = .01, U = 5, tol = 1e-8)
+      expect_equal(loss(auto$lambda), best$objective)
+    }
+  }
+})
