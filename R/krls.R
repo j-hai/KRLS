@@ -51,11 +51,20 @@ function(     X=NULL,
         # sqrt(0.5)-one-hot path can encode them in kbal/GPSS style.
         # Otherwise fall back to the legacy model.matrix expansion that
         # ships them as numeric dummies.
-        if (!is.null(cat_columns)) {
-          rhs_vars <- all.vars(formula[[3L]])
-          if (!all(rhs_vars %in% names(mf)))
-            stop("formula RHS variables not found in data")
-          X <- mf[, rhs_vars, drop = FALSE]
+        if (length(cat_columns)) {
+          tt <- attr(mf, "terms")
+          if (any(attr(tt, "order") > 1L) || length(attr(tt, "offset")))
+            stop("interactions and offsets are unsupported with cat_columns")
+          # The model frame can include variables removed by subtraction.
+          # Select the active terms without expanding categorical predictors.
+          factors <- attr(tt, "factors")
+          if (!length(factors)) stop("formula has no predictors")
+          cols <- setdiff(which(rowSums(factors) > 0L), attr(tt, "response"))
+          if (!length(cols)) stop("formula has no predictors")
+          vars <- as.list(attr(tt, "variables"))[-1L]
+          if (!all(vapply(vars[cols], is.name, logical(1))))
+            stop("use untransformed predictor names with cat_columns")
+          X <- mf[, cols, drop = FALSE]
         } else {
           Xmat <- stats::model.matrix(formula, data = mf)
           if ("(Intercept)" %in% colnames(Xmat))

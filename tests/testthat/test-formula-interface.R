@@ -46,3 +46,23 @@ test_that("formula interface rejects malformed inputs", {
   expect_error(krls(y ~ x1 + x2, data = df_na2),
                "X contains missing data")
 })
+
+test_that("cat_columns does not silently replace formula terms with raw variables", {
+  d <- data.frame(y = sin(1:24), g = factor(rep(letters[1:3], 8)),
+                  x = 1:24, b = rep(0:1, 12))
+  fit <- function(f, cats = "g")
+    krls(f, data = d, cat_columns = cats, sigma = 2, lambda = .4, print.level = 0)
+
+  expect_error(fit(y ~ g + x:b), "interactions")
+  expect_error(fit(y ~ g + x * b, 1L), "interactions")
+  expect_error(fit(y ~ g + x + I(x^2)), "untransformed")
+  expect_error(fit(y ~ g + x + offset(b)), "offsets")
+
+  ref <- krls(d[c("g", "x")], d$y, cat_columns = "g",
+              sigma = 2, lambda = .4, print.level = 0)
+  expect_equal(fit(y ~ g + x + b - b)$K, ref$K)
+  expect_equal(fit(y ~ g + x + y)$K, ref$K)
+  expect_equal(fit(y ~ . - b)$fitted, ref$fitted)
+  expect_equal(fit(y ~ g + x, 1L)$avgderivatives, ref$avgderivatives)
+  expect_equal(colnames(fit(y ~ x * b, integer(0))$X), c("x", "b", "x:b"))
+})

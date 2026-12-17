@@ -165,6 +165,14 @@ character / logical / numeric with few unique values -- and were not
 declared); a character vector of column names in \code{X}; or an
 integer vector of column indices.
 
+With a nonempty \code{cat_columns}, use an additive formula with
+untransformed predictor names. Interactions, transformed predictors and
+offsets are rejected. For example, \code{y ~ g + x * b} with
+\code{cat_columns = "g"} would require updating the interaction when
+switching \code{b} for a first difference. KRLS treats each input
+column as a separate predictor. An empty \code{cat_columns} uses the
+ordinary formula expansion and silences the categorical warning.
+
 Declared columns are one-hot encoded with all levels (no reference
 cell) and multiplied by \code{sqrt(0.5)}, matching the convention
 used in \code{kbal::one_hot} and \code{gpss}. The factor of
