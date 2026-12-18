@@ -121,8 +121,6 @@ function(x, data = NULL, ...)
     # they don't collide with user data columns.
     .fitted   <- as.numeric(x$fitted)
     .resid    <- as.numeric(x$y) - .fitted
-    derivs    <- as.matrix(x$derivatives)
-    colnames(derivs) <- paste0(".dy_d_", colnames(x$derivatives))
 
     if (is.null(data)) {
       out <- data.frame(.fitted = .fitted, .resid = .resid,
@@ -137,7 +135,11 @@ function(x, data = NULL, ...)
       out$.fitted <- .fitted
       out$.resid  <- .resid
     }
-    out <- cbind(out, derivs)
+    if (!is.null(x$derivatives)) {
+      derivs <- as.matrix(x$derivatives)
+      colnames(derivs) <- paste0(".dy_d_", colnames(x$derivatives))
+      out <- cbind(out, derivs)
+    }
     rownames(out) <- NULL
     out
   }

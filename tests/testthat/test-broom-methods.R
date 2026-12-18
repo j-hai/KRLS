@@ -51,10 +51,27 @@ test_that("augment.krls joins .fitted/.resid/derivative columns to data", {
   expect_true(all(c(".fitted", ".resid", ".dy_d_x1", ".dy_d_x2") %in% names(out2)))
 })
 
-test_that("tidy/augment require derivative = TRUE", {
+test_that("tidy requires derivative = TRUE", {
   set.seed(20260509L); n <- 30
   X <- matrix(rnorm(n * 2), n, 2); colnames(X) <- c("x1", "x2")
   y <- X[, 1] + rnorm(n, sd = 0.3)
   fit_no_d <- krls(X = X, y = y, derivative = FALSE, vcov = FALSE, print.level = 0)
   expect_error(tidy.krls(fit_no_d), "marginal effects")
+})
+
+test_that("augment returns fitted values and residuals without derivatives", {
+  X <- cbind(x = 1:24)
+  y <- sin(X[, 1])
+  data <- data.frame(id = 24:1, y = y)
+  for (a in c("none", "nystrom")) {
+    fit <- krls(X, y, derivative = FALSE, vcov = FALSE, approx = a,
+                nystrom_m = 8, landmark_seed = 5, sigma = 2, lambda = .4,
+                print.level = 0)
+    out <- augment.krls(fit)
+    expect_named(out, c(".fitted", ".resid", "x"))
+    expect_equal(out$.fitted, as.numeric(fit$fitted))
+    expect_equal(out$.resid, y - out$.fitted)
+    joined <- augment.krls(fit, data = data)
+    expect_equal(joined, cbind(data, out[c(".fitted", ".resid")]))
+  }
 })

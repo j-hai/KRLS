@@ -108,9 +108,8 @@ The base-graphics `plot(fit)` is the same idea, with optional
 
 ## Augment for downstream analysis
 
-`augment()` joins fitted values, residuals, and pointwise
-marginal-effect columns back to the original data — useful when you
-want to feed the results into another model or visualization:
+`augment()` adds fitted values and residuals to the original data.
+If the fit includes derivatives, it also adds pointwise marginal effects.
 
 ```{r augment}
 aug <- augment(fit, data = df)
