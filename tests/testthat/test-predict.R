@@ -86,3 +86,23 @@ test_that("predict() recovers the kernel of fits saved before 1.7-2", {
   old$K <- old$K + 1
   expect_error(predict(old, newdata = d$X), "refit")
 })
+
+test_that("Nystrom predictions rescale distances over observed dimensions", {
+  set.seed(4)
+  X <- matrix(rnorm(90), 30)
+  f <- krls(X, rnorm(30), approx = "nystrom", landmarks = 1:8,
+            sigma = 2, lambda = .5, print.level = 0)
+  Q <- X[1:3, ]
+  Q[1, 2] <- NA
+  Q[2, ] <- NA
+  p <- predict(f, Q, se.fit = TRUE)
+
+  # dist() applies the documented adjustment for missing coordinates.
+  Z <- scale(X)
+  Z[1, 2] <- NA
+  distances <- as.matrix(dist(rbind(Z[1, ], scale(X)[1:8, ])))[1, -1]
+  expect_equal(as.numeric(p$newdataK[1, ]), unname(exp(-distances^2 / 2)))
+  expect_true(is.finite(p$fit[1]) && is.finite(p$se.fit[1]))
+  expect_true(is.na(p$fit[2]) && is.na(p$se.fit[2]))
+  expect_equal(as.numeric(p$fit[3]), as.numeric(f$fitted[3]))
+})

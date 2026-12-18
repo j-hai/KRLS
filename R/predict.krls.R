@@ -58,6 +58,16 @@ function(object, newdata, se.fit = FALSE, ...) {
   if (is_nystrom) {
     anchors  <- object$landmarks       # already in standardized/processed space
     newdataK <- .gauss_cross_kernel(newdata_proc, anchors, object$sigma)
+    # Match the Gaussian distance rule on the exact path for incomplete rows.
+    if (anyNA(newdata_proc)) {
+      missing <- which(rowSums(is.na(newdata_proc)) > 0L)
+      for (i in missing) {
+        keep <- !is.na(newdata_proc[i, ])
+        if (!any(keep)) next
+        delta <- sweep(anchors[, keep, drop = FALSE], 2, newdata_proc[i, keep], "-")
+        newdataK[i, ] <- exp(-rowSums(delta^2) / (mean(keep) * object$sigma))
+      }
+    }
   } else {
     anchors  <- X_anchor
     newdataK <- .cross_kernel(newdata_proc, anchors,
