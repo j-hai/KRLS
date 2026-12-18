@@ -20,7 +20,7 @@ fdskrls <-
       # contrast vector
       h    <- matrix(rep(c(1/n,-(1/n)),each=n),ncol=1)
       # fitted values
-      pout <- predict(object,newdata=Xall,se.fit = has_se)
+      pout <- predict(object,newdata=Xall,se.fit = FALSE)
       # FD estimates
       est   <- as.vector(t(h)%*%pout$fit)
       diffs <- pout$fit[1:n]-pout$fit[(n+1):(2*n)]
@@ -29,9 +29,11 @@ fdskrls <-
       object$derivatives[,ct$proc]     <- outer(diffs, ct$sign)
       object$avgderivatives[,ct$proc]  <- est * ct$sign
       if (has_se && !is.null(object$var.avgderivatives)) {
-        # SE (multiply by sqrt2 to correct for using data twice )
-        se <- as.vector(sqrt(t(h)%*%pout$vcov.fit%*%h))*sqrt(2)
-        object$var.avgderivatives[,ct$proc] <- se^2
+        # Project the contrast before forming its variance to avoid the
+        # 2n by 2n prediction covariance. vcov.c is already in outcome units.
+        g <- crossprod(pout$newdataK, h)
+        object$var.avgderivatives[,ct$proc] <-
+          as.numeric(crossprod(g, object$vcov.c %*% g))
       }
       object$binaryindicator[,ct$proc] <- TRUE
     }
