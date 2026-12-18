@@ -89,7 +89,10 @@ function(object, probs=c(.25,.5,.75),...)
         }
 
         # quantiles of derivatives
-        qderiv <- apply(object$derivatives,2,quantile,probs=probs)
+        # Bind the named quantiles without simplifying a single probability.
+        qderiv <- do.call(cbind, lapply(seq_len(ncol(object$derivatives)), function(j)
+          quantile(object$derivatives[, j], probs = probs)))
+        colnames(qderiv) <- colnames(object$derivatives)
         if(sum(object$binaryindicator)>0){
           colnames(qderiv)[object$binaryindicator] <- paste(colnames(qderiv)[object$binaryindicator],"*",sep="")
         }

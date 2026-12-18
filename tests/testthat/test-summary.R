@@ -24,3 +24,16 @@ test_that("summary.krls() rejects non-krls input", {
   expect_error(summary.krls(list(a = 1)),
                "krls")
 })
+
+test_that("one requested quantile keeps a labeled row per predictor", {
+  d <- make_linear_data()
+  for (binary in c(FALSE, TRUE)) {
+    fit <- krls(d$X, d$y, binary = binary, cat_columns = integer(),
+                sigma = 2, lambda = .4, print.level = 0)
+    capture.output(s <- summary(fit, probs = .5))
+    labels <- c("x1", if (binary) "x2*" else "x2")
+    expect_identical(dimnames(s$qcoefficients), list(labels, "50%"))
+    expect_equal(as.numeric(s$qcoefficients),
+                 unname(apply(fit$derivatives, 2, median)))
+  }
+})
